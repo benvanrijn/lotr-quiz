@@ -11,4 +11,4 @@ An offline, single-file HTML quiz. Open `index.html` in a browser to play; no in
 - Missed-question review and retakes for themes below the pass mark
 - Responsive layout and keyboard-accessible answer buttons
 
-The quiz bank contains 100 lore facts, each presented in four differently worded question forms. Answer choices are shuffled for every question.
+The quiz bank contains 400 distinct question prompts, each testing a different fact. Answer choices are shuffled for every question.
