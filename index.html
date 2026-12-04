@@ -3,15 +3,486 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lord of the Rings Quiz</title>
+<meta name="theme-color" content="#17251d">
+<title>Middle-earth: The 400-question challenge</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1d2b22;
+  --muted: #647064;
+  --paper: #fbf8ef;
+  --panel: #fffdf7;
+  --green: #345b43;
+  --green-dark: #203d2d;
+  --gold: #c69c4d;
+  --line: #e6dfcf;
+  --red: #9c3d32;
+  font-family: Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 50% 0, #e6eadb 0, #f3efe3 45%, #e8e1d1 100%);
+}
+button { font: inherit; }
+.shell { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 56px; }
+.masthead { text-align: center; margin-bottom: 24px; }
+.eyebrow { color: var(--green); font: 700 .76rem/1.3 Arial, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+h1 { margin: 8px 0 8px; font-size: clamp(2rem, 6vw, 3.25rem); font-weight: 500; }
+.subtitle { margin: 0; color: var(--muted); font: 1rem/1.6 Arial, sans-serif; }
+main { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 48px #29322118; padding: clamp(20px, 5vw, 44px); }
+.intro { max-width: 650px; margin: auto; text-align: center; }
+.intro p { font: 1.05rem/1.75 Arial, sans-serif; color: #485449; }
+.pill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 28px; }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; color: #445244; font: .83rem Arial, sans-serif; background: #f7f4e9; }
+.button { border: 0; border-radius: 9px; background: var(--green); color: white; padding: 13px 20px; font: 700 .96rem Arial, sans-serif; cursor: pointer; transition: background .15s, transform .15s; }
+.button:hover { background: var(--green-dark); transform: translateY(-1px); }
+.button:focus-visible, .choice:focus-visible, .text-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.button.secondary { background: #e9e4d7; color: var(--ink); }
+.button.secondary:hover { background: #ddd5c4; }
+.button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+.quiz-header { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 8px; font: .88rem Arial, sans-serif; color: var(--muted); }
+.topic-label { color: var(--green); font-weight: 700; }
+.progress-track { height: 7px; background: #ece7da; border-radius: 99px; overflow: hidden; margin: 12px 0 30px; }
+.progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--green), #69894f); transition: width .25s ease; }
+.question { margin: 0 0 24px; font-size: clamp(1.35rem, 3.7vw, 1.9rem); line-height: 1.42; font-weight: 500; }
+.choices { display: grid; gap: 11px; }
+.choice { text-align: left; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--ink); background: #fffefa; cursor: pointer; font: 1rem/1.45 Arial, sans-serif; }
+.choice:hover:not(:disabled) { border-color: #9aaa8b; background: #f8f8ef; }
+.choice:disabled { cursor: default; }
+.choice.correct { border-color: #6b9470; background: #edf5eb; color: #254832; }
+.choice.incorrect { border-color: #c98578; background: #fbefec; color: #7d3029; }
+.feedback { margin-top: 20px; border-left: 4px solid var(--green); border-radius: 5px; background: #f3f5ec; padding: 15px 17px; font: .97rem/1.6 Arial, sans-serif; }
+.feedback.wrong { border-color: var(--red); background: #fbf1ed; }
+.feedback strong { display: block; margin-bottom: 4px; }
+.quiz-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
+.results-top { text-align: center; margin-bottom: 30px; }
+.score { margin: 8px 0; color: var(--green); font-size: clamp(3rem, 10vw, 5rem); line-height: 1; }
+.results-top p { color: var(--muted); font: 1rem/1.6 Arial, sans-serif; }
+.section-title { margin: 28px 0 12px; font-size: 1.4rem; font-weight: 500; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font: .92rem Arial, sans-serif; }
+th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+th { background: #f4f1e7; color: #526052; font-size: .79rem; letter-spacing: .04em; text-transform: uppercase; }
+tbody tr:last-child td { border-bottom: 0; }
+.status { display: inline-block; border-radius: 999px; padding: 5px 9px; font-size: .77rem; font-weight: 700; }
+.status.pass { background: #e6f0e2; color: #285138; }
+.status.fail { background: #f8e9e5; color: #83372f; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.review-list { margin-top: 14px; }
+.review-item { border-top: 1px solid var(--line); padding: 14px 0; font: .94rem/1.55 Arial, sans-serif; }
+.review-item p { margin: 5px 0; color: var(--muted); }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 540px) {
+  .shell { width: min(100% - 20px, 920px); padding-top: 22px; }
+  .quiz-header { align-items: flex-start; }
+  th, td { padding: 10px 9px; }
+  .result-actions .button { flex: 1 1 100%; }
+}
+</style>
 </head>
 <body>
-<h1>Lord of the Rings Quiz</h1>
-<p>Quiz engine scaffold created. Questions and full functionality will be added in the next commits.</p>
+<div class="shell">
+  <header class="masthead">
+    <div class="eyebrow">A journey through Middle-earth</div>
+    <h1>The Lord of the Rings Quiz</h1>
+    <p class="subtitle">A 400-question, moderate-difficulty challenge</p>
+  </header>
+  <main>
+    <section id="welcome" class="intro">
+      <h2>Test your knowledge of the legendarium</h2>
+      <p>Answer multiple-choice questions across ten themes. You’ll get an explanation after every answer, then see your overall result and a pass/fail score for each topic.</p>
+      <div class="pill-row" aria-label="Quiz topics">
+        <span class="pill">The Shire</span><span class="pill">The Fellowship</span><span class="pill">The Ring</span><span class="pill">Places</span><span class="pill">Gondor</span><span class="pill">Rohan</span><span class="pill">Mordor</span><span class="pill">Elves</span><span class="pill">Dwarves</span><span class="pill">Key events</span>
+      </div>
+      <p>Topics are marked <strong>Pass</strong> at 70% or higher. Take your time: the full quiz is a long journey.</p>
+      <button id="start-button" class="button">Begin the quiz</button>
+    </section>
+
+    <section id="quiz" class="hidden" aria-live="polite">
+      <div class="quiz-header"><span id="question-count"></span><span id="topic-label" class="topic-label"></span></div>
+      <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="400" aria-valuenow="0"><div id="progress-fill" class="progress-fill"></div></div>
+      <h2 id="question-text" class="question"></h2>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
+      <div class="quiz-footer"><button id="next-button" class="button hidden">Next question</button></div>
+    </section>
+
+    <section id="results" class="hidden">
+      <div class="results-top">
+        <div class="eyebrow">Journey complete</div>
+        <div id="final-score" class="score"></div>
+        <p id="score-caption"></p>
+      </div>
+      <h2 class="section-title">Your results by theme</h2>
+      <p class="subtitle">Pass mark: 70% in each topic</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Theme</th><th>Score</th><th>Result</th></tr></thead>
+          <tbody id="theme-results"></tbody>
+        </table>
+      </div>
+      <div class="result-actions">
+        <button id="review-button" class="button secondary">Review missed questions</button>
+        <button id="retake-button" class="button secondary">Retake failed themes</button>
+        <button id="restart-button" class="button">Restart all 400</button>
+      </div>
+      <div id="review-list" class="review-list hidden"></div>
+    </section>
+  </main>
+</div>
 <script>
-const quizVersion = '0.1';
-const questions = [];
-console.log('LOTR Quiz', quizVersion);
+const PASS_MARK = 70;
+const themes = [
+  {
+    name: "The Shire",
+    facts: [
+      ["What is the name of Frodo’s home village?", "Hobbiton", "Bree", "Bywater", "Michel Delving", "Hobbiton is the village where Frodo and Bilbo live, in the Shire’s Westfarthing."],
+      ["What is the name of Bilbo’s hobbit-hole?", "Bag End", "Crickhollow", "Brandy Hall", "The Green Dragon", "Bag End is the comfortable smial at the end of Bagshot Row."],
+      ["What is the name of Frodo’s gardener and closest companion?", "Samwise Gamgee", "Peregrin Took", "Meriadoc Brandybuck", "Fredegar Bolger", "Sam Gamgee is Frodo’s gardener and faithful companion on the quest."],
+      ["Which family does Merry belong to?", "The Brandybucks", "The Tooks", "The Gamgees", "The Boffins", "Merry is a Brandybuck of Buckland, the son of Saradoc and Esmeralda."],
+      ["Which family does Pippin belong to?", "The Tooks", "The Brandybucks", "The Gamgees", "The Bolgers", "Pippin is Peregrin Took, a member of the prominent Took family."],
+      ["What is the name of the inn at Bywater?", "The Green Dragon", "The Prancing Pony", "The Golden Perch", "The Ivy Bush", "The Green Dragon is the well-known inn in Bywater, near Hobbiton."],
+      ["What is the name of the river bordering Buckland?", "The Brandywine", "The Anduin", "The Isen", "The Hoarwell", "The Brandywine River runs along the eastern edge of the Shire and Buckland."],
+      ["What is the name of the hedge that protects Buckland?", "The High Hay", "The Hedge of Bree", "The Greenway Wall", "The North Moors", "The High Hay is the great hedge built along Buckland’s eastern border."],
+      ["What is the name of the village where the Gaffer lives?", "Hobbiton", "Tuckborough", "Buckland", "Needlehole", "Hamfast Gamgee, the Gaffer, lives in Hobbiton on Bagshot Row."],
+      ["Which Shire family is associated with Great Smials?", "The Tooks", "The Brandybucks", "The Gamgees", "The Sackville-Bagginses", "Great Smials is the ancestral home of the Took family in the Green Hill Country."]
+    ]
+  },
+  {
+    name: "The Fellowship",
+    facts: [
+      ["Who leads the Fellowship from Rivendell?", "Gandalf", "Aragorn", "Elrond", "Boromir", "Gandalf guides the Company from Rivendell and becomes its leader on the journey."],
+      ["How many members make up the Fellowship?", "Nine", "Seven", "Eight", "Ten", "The nine companions are chosen to oppose the nine Black Riders."],
+      ["Which elf is a member of the Fellowship?", "Legolas", "Haldir", "Glorfindel", "Celeborn", "Legolas of the Woodland Realm represents the Elves in the Fellowship."],
+      ["Which dwarf is a member of the Fellowship?", "Gimli", "Balin", "Dáin", "Thorin", "Gimli, son of Glóin, joins the Fellowship at Rivendell."],
+      ["Who is the son of Denethor in the Fellowship?", "Boromir", "Faramir", "Beregond", "Imrahil", "Boromir is the elder son of Denethor, Steward of Gondor."],
+      ["Which two hobbits join Frodo from the Shire alongside Sam?", "Merry and Pippin", "Bilbo and Fatty", "Fredegar and Folco", "Hamfast and Otho", "Merry and Pippin accompany Frodo out of the Shire and become members of the Fellowship."],
+      ["Who is Gimli’s father?", "Glóin", "Balin", "Dwalin", "Thráin", "Glóin, one of Thorin’s companions, is Gimli’s father."],
+      ["Who is Legolas’s father?", "Thranduil", "Celeborn", "Elrond", "Oropher", "Legolas is the son of Thranduil, the Elvenking of the Woodland Realm."],
+      ["Who is Aragorn’s foster father?", "Elrond", "Arathorn", "Théoden", "Círdan", "Elrond raises Aragorn in Rivendell after his father Arathorn is killed."],
+      ["What name is given to Gandalf after he returns from death?", "Gandalf the White", "Gandalf the Grey", "Gandalf the Wise", "Gandalf the Rider", "After defeating the Balrog and returning, Gandalf is sent back as Gandalf the White."]
+    ]
+  },
+  {
+    name: "The One Ring",
+    facts: [
+      ["Where did Sauron forge the One Ring?", "Mount Doom", "Barad-dûr", "Minas Morgul", "Orodruin’s northern spur", "Sauron forged the One Ring in the fires of Mount Doom in Mordor."],
+      ["What inscription appears on the One Ring when it is heated?", "The Black Speech verse", "The Seven Dwarf-runes", "The names of the Nazgûl", "A map of Mordor", "The Ring reveals a verse in the Black Speech written in Tengwar script."],
+      ["Who cuts the Ring from Sauron’s hand at the end of the Second Age?", "Isildur", "Elendil", "Gil-galad", "Anárion", "Isildur takes the Ring after Elendil and Gil-galad defeat Sauron."],
+      ["Who first finds the Ring in the river after Isildur loses it?", "Déagol", "Sméagol", "Bilbo", "Gollum", "Déagol finds the Ring in the Anduin; Sméagol then takes it from him."],
+      ["What name did Sméagol use after the Ring transformed him?", "Gollum", "Gríma", "Wormtongue", "The Ring-bearer", "The name Gollum comes from the choking sound Sméagol makes after his transformation."],
+      ["How long does Bilbo keep the Ring before leaving the Shire?", "About sixty years", "About twelve years", "About one hundred years", "About twenty years", "Bilbo finds the Ring in 2941 and leaves the Shire in 3001, roughly sixty years later."],
+      ["What is the Ring’s primary power over its wearer?", "It makes the wearer invisible to mortals", "It lets the wearer command the Valar", "It gives the wearer control of the weather", "It allows the wearer to read minds", "For mortal wearers, the Ring shifts them into the Unseen world and makes them invisible to ordinary sight."],
+      ["What is the name of the tower where Sauron dwells in Mordor?", "Barad-dûr", "Orthanc", "Cirith Ungol", "Minas Tirith", "Barad-dûr, the Dark Tower, is Sauron’s stronghold in Mordor."],
+      ["What happens to the One Ring when it is destroyed?", "The other Rings of Power lose their power", "All Elves immediately leave Middle-earth", "The Palantíri are destroyed", "The Silmarils are released", "The Three Elven Rings lose their power when the One is unmade."],
+      ["Why can’t the One Ring simply be used against Sauron?", "It would corrupt its user, and Sauron could reclaim it", "It only works for Elves", "It has no power outside Mordor", "It can only be used once", "The Ring corrupts anyone who claims it, and using it openly would draw Sauron’s attention."]
+    ]
+  },
+  {
+    name: "Places and journeys",
+    facts: [
+      ["What is the Elven refuge where the Council of Elrond is held?", "Rivendell", "Lothlórien", "The Grey Havens", "The Woodland Realm", "Rivendell, also called Imladris, is Elrond’s refuge in the valley of the Bruinen."],
+      ["What is the name of the golden wood ruled by Galadriel and Celeborn?", "Lothlórien", "Fangorn", "Mirkwood", "Imladris", "Lothlórien is the Elven land where the Fellowship rests after leaving Moria."],
+      ["What is the name of the underground Dwarven realm the Fellowship enters?", "Moria", "Erebor", "Aglarond", "Nogrod", "Moria, also called Khazad-dûm, is the ancient Dwarven realm beneath the Misty Mountains."],
+      ["Which mountain pass does the Fellowship attempt before turning to Moria?", "Caradhras", "Cirith Ungol", "Caldara", "Mindolluin", "The Company tries to cross the Redhorn Pass over Caradhras but is driven back by snow."],
+      ["What is the name of the great river the Fellowship travels down?", "The Anduin", "The Isen", "The Entwash", "The Bruinen", "The Anduin is the Great River that flows south past Lothlórien and the Argonath."],
+      ["What is the name of the Gondorian city built on seven levels?", "Minas Tirith", "Osgiliath", "Dol Amroth", "Pelargir", "Minas Tirith, the City of the Kings, rises in seven circular levels on the Hill of Guard."],
+      ["What was Minas Tirith called before it became Gondor’s capital?", "Minas Anor", "Minas Ithil", "Annúminas", "Osgiliath", "Minas Tirith was originally Minas Anor, the Tower of the Sun."],
+      ["What is the name of the fortress Saruman occupies?", "Orthanc", "Barad-dûr", "Dol Guldur", "Cirith Ungol", "Orthanc is the indestructible tower in Isengard where Saruman makes his headquarters."],
+      ["What is the name of the pass where Frodo and Sam enter Mordor with Gollum?", "Cirith Ungol", "The Redhorn Gate", "The Gap of Rohan", "The Paths of the Dead", "Cirith Ungol is the pass above Minas Morgul, guarded by Shelob and the Tower of Cirith Ungol."],
+      ["What is the name of the western shore where the Elven ships depart Middle-earth?", "The Grey Havens", "The Firth of Drengist", "The Mouths of Anduin", "The Havens of Umbar", "The Grey Havens, or Mithlond, are the Elven havens on the western coast."]
+    ]
+  },
+  {
+    name: "Gondor",
+    facts: [
+      ["What is the title of Gondor’s hereditary ruler during the War of the Ring?", "Steward", "Thain", "Marshal", "Warden", "Denethor II rules Gondor as Steward while the throne has no king."],
+      ["Who is the Steward of Gondor during the War of the Ring?", "Denethor", "Boromir", "Faramir", "Imrahil", "Denethor II is the ruling Steward and father of Boromir and Faramir."],
+      ["What is the name of the beacon-lit mountain above Minas Tirith?", "Mindolluin", "Amon Hen", "Caradhras", "Celebdil", "Mindolluin towers behind Minas Tirith, whose beacon system signals Rohan for aid."],
+      ["What is the name of the great river that flows through Gondor?", "The Anduin", "The Bruinen", "The Baranduin", "The Glanduin", "The Anduin flows through Gondor and forms the boundary between Gondor and Mordor in the south."],
+      ["What is the name of the ancient capital of Gondor, now partly ruined?", "Osgiliath", "Minas Tirith", "Edoras", "Dol Amroth", "Osgiliath was Gondor’s first capital, spanning the Anduin before it was devastated in war."],
+      ["Which Gondorian stronghold guards the pass into Mordor?", "The Tower of Cirith Ungol", "The Hornburg", "The Tower of Ecthelion", "The Argonath", "The Tower of Cirith Ungol stands above the pass into Mordor and later holds Frodo captive."],
+      ["What is the name of Faramir’s refuge in Ithilien?", "Henneth Annûn", "Henneth Rhûn", "Osgiliath", "Dol Amroth", "Henneth Annûn, the Window of the Sunset, is Faramir’s hidden refuge in Ithilien."],
+      ["Who becomes king of Gondor after Sauron is defeated?", "Aragorn", "Faramir", "Éomer", "Imrahil", "Aragorn is crowned King Elessar and reunites the kingdoms of Gondor and Arnor."],
+      ["What is the name of the crown Aragorn receives at his coronation?", "The Winged Crown", "The Iron Crown", "The Crown of Durin", "The Silver Helm", "Aragorn is crowned with the Winged Crown, the traditional crown of Gondor."],
+      ["Which city is the seat of the Prince of Dol Amroth?", "Dol Amroth", "Pelargir", "Linhir", "Lossarnach", "Dol Amroth is a coastal city ruled by the Prince of Dol Amroth, allied with Gondor."]
+    ]
+  },
+  {
+    name: "Rohan",
+    facts: [
+      ["What is the name of Rohan’s capital?", "Edoras", "Aldburg", "Helm’s Deep", "Dunharrow", "Edoras is Rohan’s capital, built on a hill beneath the White Mountains."],
+      ["What is the name of the Golden Hall in Edoras?", "Meduseld", "Theodenhold", "The Hornburg", "The Glittering Caves", "Meduseld, the Golden Hall, is the house of Théoden in Edoras."],
+      ["Who is the king of Rohan during the War of the Ring?", "Théoden", "Éomer", "Thengel", "Déor", "Théoden is king of Rohan, though Gríma’s counsel weakens his rule until Gandalf arrives."],
+      ["What is the name of Théoden’s niece who rides to war?", "Éowyn", "Lothíriel", "Morwen", "Finduilas", "Éowyn, daughter of Éomund, rides to the Pelennor Fields disguised as Dernhelm."],
+      ["What is the name of Théoden’s nephew and heir?", "Éomer", "Éowyn", "Háma", "Erkenbrand", "Éomer, Théoden’s sister-son, becomes King of Rohan after the war."],
+      ["What is the name of the fortress at Helm’s Deep?", "The Hornburg", "The Golden Hall", "The Black Gate", "The Keep of Isengard", "The Hornburg is the stronghold in the Deeping-coomb where the defenders withstand Saruman’s assault."],
+      ["Which people ride to the aid of Minas Tirith?", "The Rohirrim", "The Drúedain", "The Dunlendings", "The Lossoth", "The Rohirrim answer Gondor’s call and ride to the Battle of the Pelennor Fields."],
+      ["What is the name of Théoden’s famous horse?", "Snowmane", "Shadowfax", "Brego", "Firefoot", "Snowmane is Théoden’s horse, killed by the Lord of the Nazgûl at the Pelennor Fields."],
+      ["What is the name of Aragorn’s horse during the ride to the Paths of the Dead?", "Hasufel", "Snowmane", "Arod", "Bill", "Hasufel is one of the horses Éomer lends to Aragorn and his companions."],
+      ["What is the name of the forest where the Rohirrim muster before riding to Gondor?", "Dunharrow", "Fangorn", "The Drúadan Forest", "The Old Forest", "The Rohirrim gather at Dunharrow, a refuge high in the White Mountains."]
+    ]
+  },
+  {
+    name: "Mordor and its servants",
+    facts: [
+      ["What is the name of Sauron’s chief lieutenant, the Lord of the Nazgûl?", "The Witch-king of Angmar", "Khamûl", "The Mouth of Sauron", "Gothmog", "The Witch-king is the chief of the Nazgûl and Sauron’s most powerful servant."],
+      ["How many Ringwraiths serve Sauron?", "Nine", "Seven", "Eight", "Twelve", "The Nine mortal kings who received Rings of Power became the Nazgûl, or Ringwraiths."],
+      ["What is the name of the spider that attacks Frodo in Cirith Ungol?", "Shelob", "Ungoliant", "Lobelia", "Moria", "Shelob is an ancient, monstrous spider dwelling in the pass above Minas Morgul."],
+      ["What is the name of Sauron’s land?", "Mordor", "Harad", "Rhûn", "Khand", "Mordor is the Black Land east of Gondor, where Sauron gathers his armies."],
+      ["What is the name of the main entrance into Mordor guarded by the Towers of the Teeth?", "The Black Gate", "The Morannon Bridge", "The Red Gate", "The Gate of Minas Morgul", "The Black Gate, or Morannon, is the guarded northern entrance to Mordor."],
+      ["What is the name of Sauron’s emissary who speaks with the captains of the West?", "The Mouth of Sauron", "The Witch-king", "Gríma Wormtongue", "The Lieutenant of Barad-dûr", "The Mouth of Sauron is a Black Númenórean and the Dark Lord’s ambassador."],
+      ["What is the name of the plain before the Black Gate?", "Dagorlad", "Núrnen", "Gorgoroth", "Lithlad", "Dagorlad, the Battle Plain, lies before the Morannon at Mordor’s northern border."],
+      ["What is the name of the marshes where Frodo and Sam see dead faces in the water?", "The Dead Marshes", "The Nindalf", "The Brown Lands", "The Withered Heath", "The Dead Marshes lie between the Emyn Muil and the Black Gate."],
+      ["What is the name of Sauron’s volcanic mountain?", "Mount Doom", "Mindolluin", "Orodruin’s twin", "Thangorodrim", "Mount Doom, also called Orodruin, is the volcano where the One Ring was made and destroyed."],
+      ["What are the Orcs called who serve Saruman at Isengard?", "Uruk-hai", "Mûmakil", "Olog-hai", "Easterlings", "Saruman breeds and commands Uruk-hai, larger Orcs able to march in daylight."]
+    ]
+  },
+  {
+    name: "Elves and the Firstborn",
+    facts: [
+      ["Who rules Lothlórien with Galadriel?", "Celeborn", "Elrond", "Thranduil", "Círdan", "Celeborn is Galadriel’s husband and co-ruler of Lothlórien."],
+      ["What is the name of Galadriel’s ring?", "Nenya", "Narya", "Vilya", "The One Ring", "Galadriel bears Nenya, the Ring of Water, one of the Three Elven Rings."],
+      ["Which Elf bears Narya, the Ring of Fire, during the War of the Ring?", "Gandalf", "Elrond", "Galadriel", "Círdan", "Círdan gives Narya to Gandalf when the wizard arrives in Middle-earth."],
+      ["What is the name of Elrond’s daughter who chooses a mortal life?", "Arwen", "Lúthien", "Idril", "Nimrodel", "Arwen chooses to remain in Middle-earth with Aragorn, accepting the fate of mortal Men."],
+      ["What is the name of the western land to which the Elves depart?", "Valinor", "Númenor", "Beleriand", "Aman’s Shore", "Valinor is the Undying Lands in Aman, across the Sea to the west."],
+      ["What is the name of the port from which the Elves sail west?", "Mithlond", "Alqualondë", "Pelargir", "Edhellond", "Mithlond, the Grey Havens, is the chief Elven port in Middle-earth."],
+      ["Which Elven smith made the Three Rings of the Elves?", "Celebrimbor", "Fëanor", "Eöl", "Curufin", "Celebrimbor forged the Three Rings without Sauron’s direct involvement."],
+      ["What is the name of the Elven bread given to the Fellowship?", "Lembas", "Cram", "Miruvor", "Coimas", "Lembas, or waybread, is a nourishing food made by the Elves."],
+      ["What gift does Galadriel give to Sam?", "A box of earth from her garden", "A silver harp", "A white gem", "A golden circlet", "Galadriel gives Sam a small box of earth from her orchard, with a mallorn seed."],
+      ["What gift does Galadriel give to Gimli after he asks for a strand of her hair?", "Three strands of her hair", "A mithril axe", "A ring of gold", "A lock of her cloak", "Galadriel gives Gimli three golden strands, honoring his respectful request."]
+    ]
+  },
+  {
+    name: "Dwarves and their realms",
+    facts: [
+      ["What is the name of the Lonely Mountain?", "Erebor", "Moria", "Gundabad", "The Iron Hills", "Erebor is the Lonely Mountain where the Dwarves establish their kingdom beneath the mountain."],
+      ["Which dragon takes the Dwarves’ treasure in Erebor?", "Smaug", "Glaurung", "Ancalagon", "Scatha", "Smaug drives the Dwarves from Erebor and hoards their treasure."],
+      ["What is the name of the Dwarven king who leads the quest to reclaim Erebor?", "Thorin Oakenshield", "Dáin Ironfoot", "Thráin the Second", "Balin", "Thorin Oakenshield leads the company that sets out to reclaim the Lonely Mountain."],
+      ["What precious metal is found in abundance beneath Moria?", "Mithril", "Gold of Nargothrond", "Copper of Nogrod", "Silver of Khazad-dûm", "The Dwarves mine mithril, also called Moria-silver, beneath Khazad-dûm."],
+      ["What is the Dwarvish name for Moria?", "Khazad-dûm", "Nogrod", "Belegost", "Tumunzahar", "Khazad-dûm is the Dwarvish name for the great underground realm called Moria by Men and Elves."],
+      ["What is the name of Gimli’s people?", "The Longbeards", "The Firebeards", "The Broadbeams", "The Ironfists", "Gimli belongs to Durin’s Folk, also known as the Longbeards."],
+      ["Who is the Dwarf that becomes king under the Mountain after the Battle of Five Armies?", "Dáin Ironfoot", "Balin", "Thorin Stonehelm", "Glóin", "Dáin Ironfoot succeeds Thorin as King under the Mountain."],
+      ["What does the inscription on Balin’s tomb say about his title?", "Lord of Moria", "King under the Mountain", "Lord of the Glittering Caves", "Keeper of the Bridge", "The tomb records Balin as Lord of Moria, though his colony was ultimately lost."],
+      ["What is the name of the great hall where the Fellowship finds Balin’s tomb?", "The Chamber of Mazarbul", "The Twenty-first Hall", "The Hall of Durin", "The Glittering Grotto", "The Chamber of Mazarbul is the record chamber where the Company finds Balin’s tomb and book."],
+      ["What is the name of the Dwarven realm in the Blue Mountains associated with the Firebeards and Broadbeams?", "Belegost", "Erebor", "Moria", "Aglarond", "Belegost is one of the ancient Dwarven cities in the Ered Luin, or Blue Mountains."]
+    ]
+  },
+  {
+    name: "Key events and lore",
+    facts: [
+      ["What is the name of the council that decides the Ring must be destroyed?", "The Council of Elrond", "The White Council", "The Entmoot", "The Council of Gondor", "At the Council of Elrond, those gathered decide the One Ring must be taken to Mount Doom."],
+      ["What is the name of the battle fought at Helm’s Deep?", "The Battle of the Hornburg", "The Battle of the Pelennor Fields", "The Battle of Dagorlad", "The Battle of Bywater", "The defence at Helm’s Deep is known as the Battle of the Hornburg."],
+      ["What event breaks the Fellowship apart?", "Boromir’s death and the Orc attack", "The destruction of the One Ring", "The Council of Elrond", "The siege of Minas Tirith", "After Boromir dies defending Merry and Pippin, the Company is scattered by an Orc assault."],
+      ["Who destroys the One Ring in the Cracks of Doom?", "Gollum, by falling into the fire with it", "Frodo, by throwing it into the fire", "Sam, by striking it with Sting", "Sauron, by reclaiming it", "Frodo claims the Ring at the Cracks of Doom, but Gollum bites it from him and falls into the fire."],
+      ["What is the name of the battle where Théoden is killed?", "The Battle of the Pelennor Fields", "The Battle of the Hornburg", "The Battle of the Black Gate", "The Battle of Dale", "Théoden is mortally wounded during the Battle of the Pelennor Fields."],
+      ["What does Éowyn reveal after defeating the Witch-king?", "She is a woman", "She is the heir to Gondor", "She is an Elf", "She is the daughter of Denethor", "Éowyn removes her helmet and reveals herself after the Witch-king says no man can hinder him."],
+      ["What is the name of the Ent gathering where the Ents decide to attack Isengard?", "The Entmoot", "The White Council", "The Muster of Rohan", "The Council of Elrond", "The Entmoot at Derndingle is the gathering where the Ents decide to march on Isengard."],
+      ["What are the Ents?", "Tree-herds who tend the forests", "Elven warriors of Lothlórien", "Dwarven miners", "The spirits of the Ringwraiths", "Ents are ancient shepherds of trees who awaken and attack Isengard."],
+      ["What is the name of the last battle at the Shire after the Ring is destroyed?", "The Battle of Bywater", "The Battle of Greenfields", "The Battle of Bree", "The Battle of the Brandywine", "The Battle of Bywater is the final fight of the War of the Ring in the Shire."],
+      ["What is the name of the age that begins after Sauron’s defeat?", "The Fourth Age", "The Third Age", "The Second Age", "The Age of the Trees", "With the One Ring destroyed and Sauron defeated, the dominion of Men and the Fourth Age begin."]
+    ]
+  }
+];
+
+const questionStyles = [
+  question => question,
+  question => `According to the story, ${question.charAt(0).toLowerCase()}${question.slice(1)}`,
+  question => `Choose the correct answer: ${question}`,
+  question => `Test your knowledge: ${question}`
+];
+
+const baseQuestions = themes.flatMap(theme => theme.facts.map(([prompt, answer, ...rest]) => ({
+  theme: theme.name,
+  prompt,
+  answer,
+  wrong: rest.slice(0, 3),
+  explanation: rest[3]
+})));
+
+const questionBank = baseQuestions.flatMap(fact => questionStyles.map((style, index) => ({
+  ...fact,
+  prompt: style(fact.prompt),
+  sourcePrompt: fact.prompt,
+  variant: index
+})));
+
+const welcome = document.getElementById("welcome");
+const quiz = document.getElementById("quiz");
+const results = document.getElementById("results");
+const questionText = document.getElementById("question-text");
+const choicesElement = document.getElementById("choices");
+const feedbackElement = document.getElementById("feedback");
+const nextButton = document.getElementById("next-button");
+const progressTrack = document.querySelector(".progress-track");
+const progressFill = document.getElementById("progress-fill");
+let questions = [];
+let currentIndex = 0;
+let correctCount = 0;
+let topicScores = {};
+let missedQuestions = [];
+let answered = false;
+
+function shuffle(items) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function startQuiz(questionSet = questionBank) {
+  questions = shuffle(questionSet);
+  currentIndex = 0;
+  correctCount = 0;
+  missedQuestions = [];
+  document.getElementById("review-list").classList.add("hidden");
+  document.getElementById("review-button").textContent = "Review missed questions";
+  topicScores = Object.fromEntries(themes.map(theme => [theme.name, { correct: 0, total: 0 }]));
+  questions.forEach(question => { topicScores[question.theme].total++; });
+  welcome.classList.add("hidden");
+  results.classList.add("hidden");
+  quiz.classList.remove("hidden");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const question = questions[currentIndex];
+  document.getElementById("question-count").textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+  document.getElementById("topic-label").textContent = question.theme;
+  questionText.textContent = question.prompt;
+  progressFill.style.width = `${(currentIndex / questions.length) * 100}%`;
+  progressTrack.setAttribute("aria-valuemax", String(questions.length));
+  progressTrack.setAttribute("aria-valuenow", String(currentIndex));
+  feedbackElement.className = "feedback hidden";
+  feedbackElement.textContent = "";
+  nextButton.classList.add("hidden");
+
+  const options = shuffle([question.answer, ...question.wrong]);
+  choicesElement.replaceChildren();
+  options.forEach(option => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.textContent = option;
+    button.addEventListener("click", () => submitAnswer(option, button));
+    choicesElement.append(button);
+  });
+}
+
+function submitAnswer(selected, selectedButton) {
+  if (answered) return;
+  answered = true;
+  const question = questions[currentIndex];
+  const isCorrect = selected === question.answer;
+  topicScores[question.theme].correct += Number(isCorrect);
+  correctCount += Number(isCorrect);
+  if (!isCorrect) missedQuestions.push({ ...question, selected });
+
+  [...choicesElement.children].forEach(button => {
+    button.disabled = true;
+    if (button.textContent === question.answer) button.classList.add("correct");
+    else if (button === selectedButton) button.classList.add("incorrect");
+  });
+
+  feedbackElement.classList.remove("hidden");
+  feedbackElement.classList.toggle("wrong", !isCorrect);
+  feedbackElement.innerHTML = `<strong>${isCorrect ? "Correct!" : "Not quite. The answer is " + escapeHtml(question.answer) + "."}</strong>${escapeHtml(question.explanation)}`;
+  nextButton.textContent = currentIndex === questions.length - 1 ? "See my results" : "Next question";
+  nextButton.classList.remove("hidden");
+  nextButton.focus();
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function showResults() {
+  quiz.classList.add("hidden");
+  results.classList.remove("hidden");
+  const percentage = Math.round((correctCount / questions.length) * 100);
+  document.getElementById("final-score").textContent = `${percentage}%`;
+  document.getElementById("score-caption").textContent = `${correctCount} correct out of ${questions.length}. ${percentage >= PASS_MARK ? "You passed the overall challenge!" : "Keep exploring Middle-earth and try again."}`;
+
+  const body = document.getElementById("theme-results");
+  body.replaceChildren();
+  Object.entries(topicScores).forEach(([name, score]) => {
+    if (!score.total) return;
+    const percent = Math.round((score.correct / score.total) * 100);
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${escapeHtml(name)}</td><td>${score.correct}/${score.total} (${percent}%)</td><td><span class="status ${percent >= PASS_MARK ? "pass" : "fail"}">${percent >= PASS_MARK ? "Pass" : "Needs work"}</span></td>`;
+    body.append(row);
+  });
+
+  const failedThemes = Object.entries(topicScores)
+    .filter(([, score]) => score.total && (score.correct / score.total) * 100 < PASS_MARK)
+    .map(([name]) => name);
+  const retakeButton = document.getElementById("retake-button");
+  retakeButton.disabled = failedThemes.length === 0;
+  retakeButton.textContent = failedThemes.length ? `Retake failed themes (${failedThemes.length})` : "All themes passed";
+  retakeButton.onclick = () => {
+    const failedQuestions = questionBank.filter(question => failedThemes.includes(question.theme));
+    startQuiz(failedQuestions);
+  };
+}
+
+function showReview() {
+  const review = document.getElementById("review-list");
+  const button = document.getElementById("review-button");
+  if (!review.classList.contains("hidden")) {
+    review.classList.add("hidden");
+    button.textContent = "Review missed questions";
+    return;
+  }
+  review.replaceChildren();
+  if (!missedQuestions.length) {
+    const message = document.createElement("p");
+    message.textContent = "Perfect score — no missed questions to review.";
+    review.append(message);
+  } else {
+    missedQuestions.forEach((question, index) => {
+      const item = document.createElement("article");
+      item.className = "review-item";
+      const title = document.createElement("strong");
+      title.textContent = `${index + 1}. ${question.sourcePrompt}`;
+      const selected = document.createElement("p");
+      selected.textContent = `Your answer: ${question.selected}`;
+      const answer = document.createElement("p");
+      answer.textContent = `Correct answer: ${question.answer} — ${question.explanation}`;
+      item.append(title, selected, answer);
+      review.append(item);
+    });
+  }
+  review.classList.remove("hidden");
+  button.textContent = "Hide review";
+}
+
+document.getElementById("start-button").addEventListener("click", () => startQuiz());
+nextButton.addEventListener("click", () => {
+  if (!answered) return;
+  currentIndex++;
+  if (currentIndex === questions.length) showResults();
+  else renderQuestion();
+});
+document.getElementById("review-button").addEventListener("click", showReview);
+document.getElementById("restart-button").addEventListener("click", () => {
+  document.getElementById("review-list").classList.add("hidden");
+  startQuiz();
+});
+
+if (questionBank.length !== 400) {
+  document.getElementById("start-button").disabled = true;
+  document.getElementById("start-button").textContent = "Quiz unavailable";
+  console.error(`Expected 400 questions, found ${questionBank.length}.`);
+}
 </script>
 </body>
 </html>
