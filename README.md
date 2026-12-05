@@ -1,15 +1,35 @@
 # Lord of the Rings Quiz
 
-An offline, single-file HTML quiz. Open `index.html` in a browser to play; no installation or internet connection is required.
+A Vue 3 quiz app built with Vite and Sass. The question bank is kept separately from the app UI, and the production build is a static site that can be hosted on GitHub Pages or another static host.
+
+## Requirements
+
+- Node.js 18 or newer
+
+## Development
+
+```sh
+npm install
+npm run dev
+```
+
+## Build
+
+```sh
+npm run build
+npm run preview
+```
+
+The production files are written to `dist/`. Vite is configured to use relative asset paths for hosting from a GitHub Pages project subpath.
 
 ## Features
 
-- 400 multiple-choice questions across ten themes
+- 400 distinct multiple-choice questions across ten themes
+- Sass variables and nested SCSS styles
 - Instant right/wrong feedback with explanations
-- Overall percentage and theme-by-theme scores
-- A 70% pass mark for the overall quiz and each theme
+- Overall percentage and theme-by-theme scores, with a 70% pass mark
 - Missed-question review and retakes for themes below the pass mark
 - Save progress in the browser and resume later
 - Responsive layout and keyboard-accessible answer buttons
 
-The quiz bank contains 400 distinct question prompts, each testing a different fact. Answer choices are shuffled for every question.
+Saved progress is kept in the current browser’s local storage; it is not synchronized to a server.
