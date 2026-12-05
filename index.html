@@ -43,6 +43,7 @@ main { background: var(--panel); border: 1px solid var(--line); border-radius: 1
 .button.secondary { background: #e9e4d7; color: var(--ink); }
 .button.secondary:hover { background: #ddd5c4; }
 .button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+.save-status { margin: 14px 0 0; color: var(--muted); font: .9rem/1.5 Arial, sans-serif; }
 .quiz-header { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 8px; font: .88rem Arial, sans-serif; color: var(--muted); }
 .topic-label { color: var(--green); font-weight: 700; }
 .progress-track { height: 7px; background: #ece7da; border-radius: 99px; overflow: hidden; margin: 12px 0 30px; }
@@ -57,7 +58,7 @@ main { background: var(--panel); border: 1px solid var(--line); border-radius: 1
 .feedback { margin-top: 20px; border-left: 4px solid var(--green); border-radius: 5px; background: #f3f5ec; padding: 15px 17px; font: .97rem/1.6 Arial, sans-serif; }
 .feedback.wrong { border-color: var(--red); background: #fbf1ed; }
 .feedback strong { display: block; margin-bottom: 4px; }
-.quiz-footer { display: flex; justify-content: flex-end; margin-top: 20px; }
+.quiz-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
 .results-top { text-align: center; margin-bottom: 30px; }
 .score { margin: 8px 0; color: var(--green); font-size: clamp(3rem, 10vw, 5rem); line-height: 1; }
 .results-top p { color: var(--muted); font: 1rem/1.6 Arial, sans-serif; }
@@ -79,6 +80,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 540px) {
   .shell { width: min(100% - 20px, 920px); padding-top: 22px; }
   .quiz-header { align-items: flex-start; }
+  .quiz-footer .button { flex: 1 1 100%; }
   th, td { padding: 10px 9px; }
   .result-actions .button { flex: 1 1 100%; }
 }
@@ -100,7 +102,10 @@ tbody tr:last-child td { border-bottom: 0; }
       </div>
       <p>Topics are marked <strong>Pass</strong> at 70% or higher. Take your time: the full quiz is a long journey.</p>
       <button id="start-button" class="button">Begin the quiz</button>
+      <button id="resume-button" class="button secondary hidden">Resume saved progress</button>
     </section>
+
+    <p id="save-status" class="save-status hidden" role="status" aria-live="polite"></p>
 
     <section id="quiz" class="hidden" aria-live="polite">
       <div class="quiz-header"><span id="question-count"></span><span id="topic-label" class="topic-label"></span></div>
@@ -108,7 +113,10 @@ tbody tr:last-child td { border-bottom: 0; }
       <h2 id="question-text" class="question"></h2>
       <div id="choices" class="choices"></div>
       <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
-      <div class="quiz-footer"><button id="next-button" class="button hidden">Next question</button></div>
+      <div class="quiz-footer">
+        <button id="save-button" class="button secondary">Save progress</button>
+        <button id="next-button" class="button hidden">Next question</button>
+      </div>
     </section>
 
     <section id="results" class="hidden">
@@ -189,7 +197,7 @@ const themes = [
       ["How many members make up the Fellowship?", "Nine", "Seven", "Eight", "Ten", "The nine companions are chosen to oppose the nine Black Riders."],
       ["Which elf is a member of the Fellowship?", "Legolas", "Haldir", "Glorfindel", "Celeborn", "Legolas of the Woodland Realm represents the Elves in the Fellowship."],
       ["Which dwarf is a member of the Fellowship?", "Gimli", "Balin", "Dáin", "Thorin", "Gimli, son of Glóin, joins the Fellowship at Rivendell."],
-      ["Who is the son of Denethor in the Fellowship?", "Boromir", "Faramir", "Beregond", "Imrahil", "Boromir is the elder son of Denethor, Steward of Gondor."],
+      ["Who is the son of Denethor in the Fellowship of the Ring?", "Boromir", "Faramir", "Beregond", "Imrahil", "Boromir is the elder son of Denethor, Steward of Gondor."],
       ["Which two hobbits join Frodo from the Shire alongside Sam?", "Merry and Pippin", "Bilbo and Fatty", "Fredegar and Folco", "Hamfast and Otho", "Merry and Pippin accompany Frodo out of the Shire and become members of the Fellowship."],
       ["Who is Gimli’s father?", "Glóin", "Balin", "Dwalin", "Thráin", "Glóin, one of Thorin’s companions, is Gimli’s father."],
       ["Who is Legolas’s father?", "Thranduil", "Celeborn", "Elrond", "Oropher", "Legolas is the son of Thranduil, the Elvenking of the Woodland Realm."],
@@ -621,6 +629,9 @@ const questionBank = baseQuestions;
 const welcome = document.getElementById("welcome");
 const quiz = document.getElementById("quiz");
 const results = document.getElementById("results");
+const resumeButton = document.getElementById("resume-button");
+const saveStatus = document.getElementById("save-status");
+const SAVE_KEY = "lotrQuizSavedProgress";
 const questionText = document.getElementById("question-text");
 const choicesElement = document.getElementById("choices");
 const feedbackElement = document.getElementById("feedback");
@@ -633,6 +644,8 @@ let correctCount = 0;
 let topicScores = {};
 let missedQuestions = [];
 let answered = false;
+let currentOptions = [];
+let selectedAnswer = null;
 
 function shuffle(items) {
   const shuffled = [...items];
@@ -643,7 +656,84 @@ function shuffle(items) {
   return shuffled;
 }
 
+function setSaveStatus(message) {
+  saveStatus.textContent = message;
+  saveStatus.classList.toggle("hidden", !message);
+}
+
+function clearSavedProgress() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch (error) {
+    setSaveStatus("Could not clear saved progress in this browser.");
+    console.error("Could not clear saved quiz progress.", error);
+  }
+}
+
+function isValidSavedProgress(saved) {
+  if (!saved || saved.version !== 1 || !Array.isArray(saved.questions) || !saved.questions.length) return false;
+  const savedQuestions = saved.questions.map(prompt => questionBank.find(question => question.prompt === prompt));
+  if (savedQuestions.some(question => !question)) return false;
+  if (!Number.isInteger(saved.currentIndex) || saved.currentIndex < 0 || saved.currentIndex >= savedQuestions.length) return false;
+  if (typeof saved.answered !== "boolean" || !Number.isInteger(saved.correctCount) ||
+      saved.correctCount < 0 || saved.correctCount > saved.currentIndex + Number(saved.answered)) return false;
+  if (!Array.isArray(saved.currentOptions) || !saved.topicScores || !Array.isArray(saved.missedQuestions)) return false;
+  const currentQuestion = savedQuestions[saved.currentIndex];
+  if (saved.currentOptions.length !== 4 || new Set(saved.currentOptions).size !== 4 ||
+      saved.currentOptions.some(option => ![currentQuestion.answer, ...currentQuestion.wrong].includes(option))) return false;
+  if (saved.answered ? !saved.currentOptions.includes(saved.selectedAnswer) : saved.selectedAnswer !== null) return false;
+  if (!themes.every(theme => {
+    const score = saved.topicScores[theme.name];
+    return score && Number.isInteger(score.correct) && Number.isInteger(score.total) &&
+      score.correct >= 0 && score.correct <= score.total &&
+      score.total === savedQuestions.filter(question => question.theme === theme.name).length;
+  })) return false;
+  return saved.missedQuestions.every(missed =>
+    savedQuestions.some(question => question.prompt === missed.prompt) && typeof missed.selected === "string"
+  );
+}
+
+function readSavedProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (!isValidSavedProgress(saved)) {
+      setSaveStatus("Saved progress could not be loaded. Start a new quiz to continue.");
+      return null;
+    }
+    return saved;
+  } catch (error) {
+    setSaveStatus("Could not read saved progress in this browser.");
+    console.error("Could not read saved quiz progress.", error);
+    return null;
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      version: 1,
+      questions: questions.map(question => question.prompt),
+      currentIndex,
+      correctCount,
+      topicScores,
+      missedQuestions: missedQuestions.map(({ prompt, selected }) => ({ prompt, selected })),
+      answered,
+      currentOptions,
+      selectedAnswer
+    }));
+    setSaveStatus("Progress saved in this browser. Use “Resume saved progress” when you return.");
+  } catch (error) {
+    setSaveStatus("Could not save progress in this browser. Check your browser’s storage settings.");
+    console.error("Could not save quiz progress.", error);
+  }
+}
+
 function startQuiz(questionSet = questionBank) {
+  setSaveStatus("");
+  if (questionSet === questionBank) clearSavedProgress();
+  resumeButton.classList.add("hidden");
   questions = shuffle(questionSet);
   currentIndex = 0;
   correctCount = 0;
@@ -658,8 +748,9 @@ function startQuiz(questionSet = questionBank) {
   renderQuestion();
 }
 
-function renderQuestion() {
+function renderQuestion(options = null, restoredAnswer = null) {
   answered = false;
+  selectedAnswer = restoredAnswer;
   const question = questions[currentIndex];
   document.getElementById("question-count").textContent = `Question ${currentIndex + 1} of ${questions.length}`;
   document.getElementById("topic-label").textContent = question.theme;
@@ -671,31 +762,38 @@ function renderQuestion() {
   feedbackElement.textContent = "";
   nextButton.classList.add("hidden");
 
-  const options = shuffle([question.answer, ...question.wrong]);
+  currentOptions = options || shuffle([question.answer, ...question.wrong]);
   choicesElement.replaceChildren();
-  options.forEach(option => {
+  currentOptions.forEach(option => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "choice";
     button.textContent = option;
-    button.addEventListener("click", () => submitAnswer(option, button));
+    button.addEventListener("click", () => submitAnswer(option));
     choicesElement.append(button);
   });
 }
 
-function submitAnswer(selected, selectedButton) {
+function submitAnswer(selected) {
   if (answered) return;
   answered = true;
   const question = questions[currentIndex];
   const isCorrect = selected === question.answer;
+  selectedAnswer = selected;
   topicScores[question.theme].correct += Number(isCorrect);
   correctCount += Number(isCorrect);
   if (!isCorrect) missedQuestions.push({ ...question, selected });
 
+  showAnswerFeedback(true);
+}
+
+function showAnswerFeedback(focusNext = false) {
+  const question = questions[currentIndex];
+  const isCorrect = selectedAnswer === question.answer;
   [...choicesElement.children].forEach(button => {
     button.disabled = true;
     if (button.textContent === question.answer) button.classList.add("correct");
-    else if (button === selectedButton) button.classList.add("incorrect");
+    else if (button.textContent === selectedAnswer) button.classList.add("incorrect");
   });
 
   feedbackElement.classList.remove("hidden");
@@ -703,7 +801,30 @@ function submitAnswer(selected, selectedButton) {
   feedbackElement.innerHTML = `<strong>${isCorrect ? "Correct!" : "Not quite. The answer is " + escapeHtml(question.answer) + "."}</strong>${escapeHtml(question.explanation)}`;
   nextButton.textContent = currentIndex === questions.length - 1 ? "See my results" : "Next question";
   nextButton.classList.remove("hidden");
-  nextButton.focus();
+  if (focusNext) nextButton.focus();
+}
+
+function resumeProgress() {
+  const saved = readSavedProgress();
+  if (!saved) return;
+  resumeButton.classList.add("hidden");
+  setSaveStatus("");
+  questions = saved.questions.map(prompt => questionBank.find(question => question.prompt === prompt));
+  currentIndex = saved.currentIndex;
+  correctCount = saved.correctCount;
+  topicScores = saved.topicScores;
+  missedQuestions = saved.missedQuestions.map(missed => ({
+    ...questionBank.find(question => question.prompt === missed.prompt),
+    selected: missed.selected
+  }));
+  answered = saved.answered;
+  selectedAnswer = saved.selectedAnswer;
+  welcome.classList.add("hidden");
+  results.classList.add("hidden");
+  quiz.classList.remove("hidden");
+  renderQuestion(saved.currentOptions, saved.selectedAnswer);
+  answered = saved.answered;
+  if (answered) showAnswerFeedback();
 }
 
 function escapeHtml(text) {
@@ -713,6 +834,7 @@ function escapeHtml(text) {
 }
 
 function showResults() {
+  clearSavedProgress();
   quiz.classList.add("hidden");
   results.classList.remove("hidden");
   const percentage = Math.round((correctCount / questions.length) * 100);
@@ -773,6 +895,8 @@ function showReview() {
 }
 
 document.getElementById("start-button").addEventListener("click", () => startQuiz());
+document.getElementById("save-button").addEventListener("click", saveProgress);
+resumeButton.addEventListener("click", resumeProgress);
 nextButton.addEventListener("click", () => {
   if (!answered) return;
   currentIndex++;
@@ -790,6 +914,8 @@ if (questionBank.length !== 400) {
   document.getElementById("start-button").textContent = "Quiz unavailable";
   console.error(`Expected 400 questions, found ${questionBank.length}.`);
 }
+
+resumeButton.classList.toggle("hidden", !readSavedProgress());
 </script>
 </body>
 </html>
