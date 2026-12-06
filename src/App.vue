@@ -57,7 +57,7 @@
           {{ currentQuestion.explanation }}
         </div>
         <div class="quiz-footer">
-          <button class="button secondary" @click="saveProgress">Save progress</button>
+          <button class="button secondary" @click="saveProgress()">Save progress</button>
           <button v-if="answered" ref="nextButton" class="button" @click="nextQuestion">
             {{ currentIndex === questions.length - 1 ? "See my results" : "Next question" }}
           </button>
@@ -116,7 +116,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { questionBank, themes } from "./data/questions.js";
 
 const passMark = 70;
@@ -223,7 +223,7 @@ function readSavedProgress() {
   }
 }
 
-function saveProgress() {
+function saveProgress({ showStatus = true } = {}) {
   try {
     window.localStorage.setItem(saveKey, JSON.stringify({
       version: 1,
@@ -236,11 +236,19 @@ function saveProgress() {
       currentOptions: currentOptions.value,
       selectedAnswer: selectedAnswer.value
     }));
-    setSaveStatus("Progress saved in this browser. Use “Resume saved progress” when you return.");
+    if (showStatus) {
+      setSaveStatus("Progress saved in this browser. Use “Resume saved progress” when you return.");
+    }
   } catch (error) {
-    setSaveStatus("Could not save progress in this browser. Check your browser’s storage settings.");
+    if (showStatus) {
+      setSaveStatus("Could not save progress in this browser. Check your browser’s storage settings.");
+    }
     console.error("Could not save quiz progress.", error);
   }
+}
+
+function saveProgressOnPageHide() {
+  if (phase.value === "quiz") saveProgress({ showStatus: false });
 }
 
 function startQuiz(questionSet = questionBank) {
@@ -320,5 +328,10 @@ function retakeFailedThemes() {
 onMounted(() => {
   resumeAvailable.value = Boolean(readSavedProgress());
   if (!quizAvailable) console.error(`Expected 400 questions, found ${questionBank.length}.`);
+  window.addEventListener("pagehide", saveProgressOnPageHide);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("pagehide", saveProgressOnPageHide);
 });
 </script>
