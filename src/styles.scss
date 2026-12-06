@@ -87,6 +87,7 @@ main { background: $color-panel; border: 1px solid $color-line; border-radius: 1
 
 .button:focus-visible, .choice:focus-visible, .text-button:focus-visible { outline: 3px solid $color-gold; outline-offset: 3px; }
 .save-status { margin: 14px 0 0; color: $color-muted; font: .9rem/1.5 $font-sans; }
+.save-status.saved { color: $color-status-pass-text; font-weight: 700; }
 .quiz-header { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 8px; font: .88rem $font-sans; color: $color-muted; }
 .topic-label { color: $color-green; font-weight: 700; }
 .progress-track { height: 7px; background: $color-progress-track; border-radius: 99px; overflow: hidden; margin: 12px 0 30px; }

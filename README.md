@@ -31,7 +31,7 @@ The GitHub Actions workflow builds and tests the project on pushes and pull requ
 - Instant right/wrong feedback with explanations
 - Overall percentage and theme-by-theme scores, with a 70% pass mark
 - Missed-question review and retakes for themes below the pass mark
-- Save progress in the browser and resume later
+- Save progress in the browser manually or when closing the tab, and resume later
 - Responsive layout and keyboard-accessible answer buttons
 
 Saved progress is kept in the current browser’s local storage; it is not synchronized to a server.
