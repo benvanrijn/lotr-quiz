@@ -22,6 +22,8 @@ npm run preview
 
 The production files are written to `dist/`. Vite is configured to use relative asset paths for hosting from a GitHub Pages project subpath.
 
+The GitHub Actions workflow builds and tests the project on pushes and pull requests targeting `main`, then deploys successful pushes to GitHub Pages. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
+
 ## Features
 
 - 400 distinct multiple-choice questions across ten themes
