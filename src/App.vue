@@ -19,7 +19,9 @@
         <p v-if="!quizAvailable" class="save-status" role="alert">Quiz unavailable: expected 400 questions, found {{ questionBank.length }}.</p>
       </section>
 
-      <p v-if="saveStatus" class="save-status" role="status" aria-live="polite">{{ saveStatus }}</p>
+      <p v-if="saveStatus" class="save-status" :class="{ saved: saveStatus === 'Progress saved.' }" role="status" aria-live="polite">
+        {{ saveStatus }}
+      </p>
 
       <section v-if="phase === 'quiz'" aria-live="polite">
         <div class="quiz-header">
@@ -237,7 +239,7 @@ function saveProgress({ showStatus = true } = {}) {
       selectedAnswer: selectedAnswer.value
     }));
     if (showStatus) {
-      setSaveStatus("Progress saved in this browser. Use “Resume saved progress” when you return.");
+      setSaveStatus("Progress saved.");
     }
   } catch (error) {
     if (showStatus) {
